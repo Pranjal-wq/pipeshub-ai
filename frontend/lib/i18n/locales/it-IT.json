@@ -468,7 +468,8 @@
     "tasks": "Attività",
     "jobsWorkingAria_one": "{{count}} job in corso",
     "jobsWorkingAria_other": "{{count}} job in corso",
-    "jobsWorkingAria_many": "{{count}} job in corso"
+    "jobsWorkingAria_many": "{{count}} job in corso",
+    "library": "Library"
   },
   "artifacts": {
     "title": "Tutti gli artefatti",
@@ -5013,9 +5014,6 @@
             "waiting_on_memory": "In attesa di memoria",
             "deferred_disk": "In attesa di spazio su disco",
             "too_large": "Troppo grande",
-            "partial": "Creato in parte",
-            "waiting_on_memory": "In attesa di memoria",
-            "deferred_disk": "In attesa di spazio su disco",
             "unknown": "Sconosciuto"
           }
         },
@@ -12979,5 +12977,48 @@
     "upgradeFailed": "L'aggiornamento alla {{latest}} non è riuscito e non è stato annullato nulla. Prima di tornare indietro, leggi .pipeshub-upgrade.log nella cartella di installazione: indica la versione in esecuzione e cosa non ha funzionato.",
     "upgradeRefused": "L'assistente di aggiornamento sul server ha rifiutato l'aggiornamento alla {{latest}}.",
     "requestFailed": "Non è stato possibile richiedere l'aggiornamento. Riprova, oppure esegui il comando di aggiornamento."
+  },
+  "library": {
+    "title": "Library",
+    "search": "Search your library",
+    "empty": "Nothing here yet.",
+    "noMatches": "No matches.",
+    "loading": "Loading…",
+    "loadMore": "Load more",
+    "retry": "Retry",
+    "pinned": "Pinned",
+    "recent": "Recent",
+    "shared": "Shared with me",
+    "tab": {
+      "all": "Recents",
+      "chats": "Chats",
+      "artifacts": "Artifacts",
+      "projects": "Projects"
+    },
+    "kind": {
+      "chat": "Chat",
+      "artifact": "Artifact",
+      "project": "Project"
+    },
+    "loadFailed": {
+      "chat": "Chats could not be loaded.",
+      "artifact": "Artifacts could not be loaded.",
+      "project": "Projects could not be loaded."
+    },
+    "owner": {
+      "anyone": "Owned by anyone",
+      "mine": "Owned by you",
+      "shared": "Shared with you"
+    },
+    "status": {
+      "active": "Active",
+      "archived": "Archived"
+    },
+    "new": "New",
+    "newChat": "New chat",
+    "newProject": "New project",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "earlier": "Earlier"
   }
 }

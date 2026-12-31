@@ -457,7 +457,8 @@
     "inboxTooltip": "收件匣：發生了什麼，以及需要你處理的事",
     "home": "首頁",
     "tasks": "任務",
-    "jobsWorkingAria_other": "{{count}} 項任務進行中"
+    "jobsWorkingAria_other": "{{count}} 項任務進行中",
+    "library": "Library"
   },
   "artifacts": {
     "title": "所有產物",
@@ -12644,5 +12645,48 @@
     "upgradeFailed": "升級至 {{latest}} 失敗，且未還原任何內容。返回之前，請先閱讀安裝資料夾中的 .pipeshub-upgrade.log：其中記錄了先前執行的版本與出錯原因。",
     "upgradeRefused": "伺服器上的升級小幫手拒絕了升級至 {{latest}}。",
     "requestFailed": "無法要求升級。請再試一次，或改為執行升級指令。"
+  },
+  "library": {
+    "title": "Library",
+    "search": "Search your library",
+    "empty": "Nothing here yet.",
+    "noMatches": "No matches.",
+    "loading": "Loading…",
+    "loadMore": "Load more",
+    "retry": "Retry",
+    "pinned": "Pinned",
+    "recent": "Recent",
+    "shared": "Shared with me",
+    "tab": {
+      "all": "Recents",
+      "chats": "Chats",
+      "artifacts": "Artifacts",
+      "projects": "Projects"
+    },
+    "kind": {
+      "chat": "Chat",
+      "artifact": "Artifact",
+      "project": "Project"
+    },
+    "loadFailed": {
+      "chat": "Chats could not be loaded.",
+      "artifact": "Artifacts could not be loaded.",
+      "project": "Projects could not be loaded."
+    },
+    "owner": {
+      "anyone": "Owned by anyone",
+      "mine": "Owned by you",
+      "shared": "Shared with you"
+    },
+    "status": {
+      "active": "Active",
+      "archived": "Archived"
+    },
+    "new": "New",
+    "newChat": "New chat",
+    "newProject": "New project",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "earlier": "Earlier"
   }
 }

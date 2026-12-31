@@ -441,7 +441,8 @@
     "home": "Home",
     "tasks": "Tasks",
     "jobsWorkingAria_one": "{{count}} job working",
-    "jobsWorkingAria_other": "{{count}} jobs working"
+    "jobsWorkingAria_other": "{{count}} jobs working",
+    "library": "Library"
   },
   "artifacts": {
     "title": "All artifacts",
@@ -12761,5 +12762,48 @@
     "upgradeFailed": "The upgrade to {{latest}} failed, and nothing was rolled back. Read .pipeshub-upgrade.log in the install folder before going back: it names the release that was running and what went wrong.",
     "upgradeRefused": "The server's upgrade helper refused the upgrade to {{latest}}.",
     "requestFailed": "The upgrade could not be requested. Try again, or run the upgrade command instead."
+  },
+  "library": {
+    "title": "Library",
+    "search": "Search your library",
+    "empty": "Nothing here yet.",
+    "noMatches": "No matches.",
+    "loading": "Loading…",
+    "loadMore": "Load more",
+    "retry": "Retry",
+    "pinned": "Pinned",
+    "recent": "Recent",
+    "shared": "Shared with me",
+    "tab": {
+      "all": "Recents",
+      "chats": "Chats",
+      "artifacts": "Artifacts",
+      "projects": "Projects"
+    },
+    "kind": {
+      "chat": "Chat",
+      "artifact": "Artifact",
+      "project": "Project"
+    },
+    "loadFailed": {
+      "chat": "Chats could not be loaded.",
+      "artifact": "Artifacts could not be loaded.",
+      "project": "Projects could not be loaded."
+    },
+    "owner": {
+      "anyone": "Owned by anyone",
+      "mine": "Owned by you",
+      "shared": "Shared with you"
+    },
+    "status": {
+      "active": "Active",
+      "archived": "Archived"
+    },
+    "new": "New",
+    "newChat": "New chat",
+    "newProject": "New project",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "earlier": "Earlier"
   }
 }

@@ -478,7 +478,8 @@
     "jobsWorkingAria_one": "{{count}} úloha právě běží",
     "jobsWorkingAria_few": "{{count}} úlohy právě běží",
     "jobsWorkingAria_many": "{{count}} úloh právě běží",
-    "jobsWorkingAria_other": "{{count}} úloh právě běží"
+    "jobsWorkingAria_other": "{{count}} úloh právě běží",
+    "library": "Library"
   },
   "artifacts": {
     "title": "Všechny artefakty",
@@ -13191,5 +13192,48 @@
     "upgradeFailed": "Aktualizace na {{latest}} selhala a nic nebylo vráceno zpět. Než se vrátíte k předchozí verzi, přečtěte si soubor .pipeshub-upgrade.log ve složce instalace: uvádí, která verze běžela a co se pokazilo.",
     "upgradeRefused": "Pomocník pro aktualizace na serveru aktualizaci na {{latest}} odmítl.",
     "requestFailed": "Aktualizaci se nepodařilo vyžádat. Zkuste to znovu, nebo místo toho spusťte příkaz pro aktualizaci."
+  },
+  "library": {
+    "title": "Library",
+    "search": "Search your library",
+    "empty": "Nothing here yet.",
+    "noMatches": "No matches.",
+    "loading": "Loading…",
+    "loadMore": "Load more",
+    "retry": "Retry",
+    "pinned": "Pinned",
+    "recent": "Recent",
+    "shared": "Shared with me",
+    "tab": {
+      "all": "Recents",
+      "chats": "Chats",
+      "artifacts": "Artifacts",
+      "projects": "Projects"
+    },
+    "kind": {
+      "chat": "Chat",
+      "artifact": "Artifact",
+      "project": "Project"
+    },
+    "loadFailed": {
+      "chat": "Chats could not be loaded.",
+      "artifact": "Artifacts could not be loaded.",
+      "project": "Projects could not be loaded."
+    },
+    "owner": {
+      "anyone": "Owned by anyone",
+      "mine": "Owned by you",
+      "shared": "Shared with you"
+    },
+    "status": {
+      "active": "Active",
+      "archived": "Archived"
+    },
+    "new": "New",
+    "newChat": "New chat",
+    "newProject": "New project",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "earlier": "Earlier"
   }
 }

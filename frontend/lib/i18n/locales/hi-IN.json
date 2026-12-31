@@ -441,7 +441,8 @@
     "home": "होम",
     "tasks": "टास्क",
     "jobsWorkingAria_one": "{{count}} जॉब चल रहा है",
-    "jobsWorkingAria_other": "{{count}} जॉब चल रहे हैं"
+    "jobsWorkingAria_other": "{{count}} जॉब चल रहे हैं",
+    "library": "Library"
   },
   "artifacts": {
     "title": "सभी आर्टिफैक्ट",
@@ -12761,5 +12762,48 @@
     "upgradeFailed": "{{latest}} पर अपग्रेड विफल रहा, और कुछ भी वापस नहीं लौटाया गया। पिछले वर्ज़न पर लौटने से पहले इंस्टॉल फ़ोल्डर में .pipeshub-upgrade.log पढ़ें: उसमें लिखा है कि कौन-सा वर्ज़न चल रहा था और क्या गलत हुआ।",
     "upgradeRefused": "सर्वर के अपग्रेड हेल्पर ने {{latest}} पर अपग्रेड अस्वीकार कर दिया।",
     "requestFailed": "अपग्रेड का अनुरोध नहीं भेजा जा सका। फिर से कोशिश करें, या इसके बजाय अपग्रेड कमांड चलाएँ।"
+  },
+  "library": {
+    "title": "Library",
+    "search": "Search your library",
+    "empty": "Nothing here yet.",
+    "noMatches": "No matches.",
+    "loading": "Loading…",
+    "loadMore": "Load more",
+    "retry": "Retry",
+    "pinned": "Pinned",
+    "recent": "Recent",
+    "shared": "Shared with me",
+    "tab": {
+      "all": "Recents",
+      "chats": "Chats",
+      "artifacts": "Artifacts",
+      "projects": "Projects"
+    },
+    "kind": {
+      "chat": "Chat",
+      "artifact": "Artifact",
+      "project": "Project"
+    },
+    "loadFailed": {
+      "chat": "Chats could not be loaded.",
+      "artifact": "Artifacts could not be loaded.",
+      "project": "Projects could not be loaded."
+    },
+    "owner": {
+      "anyone": "Owned by anyone",
+      "mine": "Owned by you",
+      "shared": "Shared with you"
+    },
+    "status": {
+      "active": "Active",
+      "archived": "Archived"
+    },
+    "new": "New",
+    "newChat": "New chat",
+    "newProject": "New project",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "earlier": "Earlier"
   }
 }

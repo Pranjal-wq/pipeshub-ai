@@ -457,7 +457,8 @@
     "inboxTooltip": "받은 편지함: 일어난 일과 확인이 필요한 일",
     "home": "홈",
     "tasks": "작업",
-    "jobsWorkingAria_other": "진행 중인 작업 {{count}}개"
+    "jobsWorkingAria_other": "진행 중인 작업 {{count}}개",
+    "library": "Library"
   },
   "artifacts": {
     "title": "모든 아티팩트",
@@ -12644,5 +12645,48 @@
     "upgradeFailed": "{{latest}}(으)로 업그레이드하지 못했으며, 되돌린 것은 없습니다. 이전 버전으로 되돌리기 전에 설치 폴더의 .pipeshub-upgrade.log를 읽어 보세요. 실행 중이던 버전과 문제의 원인이 적혀 있습니다.",
     "upgradeRefused": "서버의 업그레이드 도우미가 {{latest}}(으)로의 업그레이드를 거부했습니다.",
     "requestFailed": "업그레이드를 요청하지 못했습니다. 다시 시도하거나 업그레이드 명령을 직접 실행하세요."
+  },
+  "library": {
+    "title": "Library",
+    "search": "Search your library",
+    "empty": "Nothing here yet.",
+    "noMatches": "No matches.",
+    "loading": "Loading…",
+    "loadMore": "Load more",
+    "retry": "Retry",
+    "pinned": "Pinned",
+    "recent": "Recent",
+    "shared": "Shared with me",
+    "tab": {
+      "all": "Recents",
+      "chats": "Chats",
+      "artifacts": "Artifacts",
+      "projects": "Projects"
+    },
+    "kind": {
+      "chat": "Chat",
+      "artifact": "Artifact",
+      "project": "Project"
+    },
+    "loadFailed": {
+      "chat": "Chats could not be loaded.",
+      "artifact": "Artifacts could not be loaded.",
+      "project": "Projects could not be loaded."
+    },
+    "owner": {
+      "anyone": "Owned by anyone",
+      "mine": "Owned by you",
+      "shared": "Shared with you"
+    },
+    "status": {
+      "active": "Active",
+      "archived": "Archived"
+    },
+    "new": "New",
+    "newChat": "New chat",
+    "newProject": "New project",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "earlier": "Earlier"
   }
 }

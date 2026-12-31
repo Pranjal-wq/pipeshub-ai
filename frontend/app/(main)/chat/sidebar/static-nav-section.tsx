@@ -38,6 +38,7 @@ const MAIN_NAV_ITEMS: NavItem[] = [
   // { icon: 'search', labelKey: 'nav.searchChats', route: '/search' },
   { icon: 'folder', labelKey: 'nav.collections', route: '/knowledge-base/' },
   { icon: 'inventory_2', labelKey: 'nav.allRecords', route: '/knowledge-base/?view=all-records' },
+  { icon: 'collections_bookmark', labelKey: 'nav.library', route: '/library/' },
   { icon: 'attachment', labelKey: 'nav.allArtifacts', route: '/artifacts/', beta: true },
   ...(GRAPH_EXPLORER_ACTIVE ? [GRAPH_NAV_ITEM] : []),
   { icon: 'smart_toy', labelKey: 'nav.agents', route: '/agents/' },
@@ -251,7 +252,7 @@ export function StaticNavSection() {
           href={item.route}
           onClick={closeOnMobile}
           selected={
-            ['/artifacts', '/graph'].some((base) => item.route.startsWith(base) && pathname.startsWith(base)) ||
+            ['/artifacts', '/graph', '/library'].some((base) => item.route.startsWith(base) && pathname.startsWith(base)) ||
             // Only the index itself: the builder and an agent's chat are other pages.
             (item.route === '/agents/' && pathname.replace(/\/$/, '') === '/agents')
           }
