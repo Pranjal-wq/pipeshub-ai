@@ -2,6 +2,7 @@ import { ChatApi } from '../chat/api';
 import { ProjectApi } from '../chat/project-api';
 import { ArtifactsApi } from '../artifacts/api';
 import { SchedulesApi } from '../workspace/schedules/api';
+import { isHarnessError } from '../workspace/harness-ui/refusal';
 import { JobsApi } from '@/lib/harness-jobs/jobs-api';
 import { statusOfPersonRun } from '@/lib/harness-jobs/jobs-list';
 import { chatAtHref } from '../jobs/url-params';
@@ -166,8 +167,12 @@ export async function fetchLibraryPage(kind: LibraryKind, page: number, f: Libra
   }
   // shortcut: schedules and jobs are the caller's own, read whole (the newest 100 jobs) and searched here, not paged; add a cursor when someone has more.
   if (kind === 'schedule') {
-    const all = (await SchedulesApi.list('mine')).map(scheduleItem).filter((i) => matches(i, search));
-    return { items: all, hasMore: false };
+    // An org with scheduled runs off has no schedules to list; that is not a failed read.
+    const mine = await SchedulesApi.list('mine').catch((e: unknown) => {
+      if (isHarnessError(e) && e.code === 'SCHEDULED_RUNS_DISABLED') return [];
+      throw e;
+    });
+    return { items: mine.map(scheduleItem).filter((i) => matches(i, search)), hasMore: false };
   }
   if (kind === 'job') {
     const r = await JobsApi.personJobs({ limit: 100 });

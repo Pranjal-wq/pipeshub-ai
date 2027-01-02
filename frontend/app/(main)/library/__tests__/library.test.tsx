@@ -263,6 +263,14 @@ describe('Your library: schedules, jobs and quick filters', () => {
     expect(jobs.personJobs).toHaveBeenCalledWith({ limit: 100 });
   });
 
+  it('an org with scheduled runs off shows no schedules, not a failed read', async () => {
+    search.params = new URLSearchParams('tab=schedules');
+    sched.list.mockRejectedValueOnce({ kind: 'not_found', code: 'SCHEDULED_RUNS_DISABLED', message: '' });
+    render(<LibraryPage />);
+    await waitFor(() => expect(screen.getByTestId('library-empty')).toBeTruthy());
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('search filters jobs and schedules on the client', async () => {
     search.params = new URLSearchParams('tab=jobs&q=zzz');
     render(<LibraryPage />);
