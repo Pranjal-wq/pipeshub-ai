@@ -5,9 +5,9 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Button, DropdownMenu, Flex, Heading, Text, TextField } from '@radix-ui/themes';
 import { useTranslation } from 'react-i18next';
 import { MaterialIcon } from '@/app/components/ui/MaterialIcon';
-import { useFeatureFlagsStore, selectProjectsEnabled } from '@/lib/store/feature-flags-store';
+import { useFeatureFlagsStore, selectAgentHarnessOn, selectProjectsEnabled } from '@/lib/store/feature-flags-store';
 import { LibraryList } from './components/library-list';
-import { LIBRARY_TABS, OWNERS, parseOwner, parseTab } from './types';
+import { HARNESS_TABS, LIBRARY_TABS, OWNERS, applyQuick, parseOwner, parseQuick, parseTab, quickFiltersFor } from './types';
 import { useLibrary } from './use-library';
 
 function LibraryContent() {
@@ -16,11 +16,16 @@ function LibraryContent() {
   const pathname = usePathname();
   const params = useSearchParams();
   const projectsEnabled = useFeatureFlagsStore(selectProjectsEnabled);
-  const tabs = LIBRARY_TABS.filter((tab) => tab !== 'projects' || projectsEnabled);
+  const harnessOn = useFeatureFlagsStore(selectAgentHarnessOn);
+  const tabs = LIBRARY_TABS.filter((tab) => (tab !== 'projects' || projectsEnabled) && (harnessOn || !HARNESS_TABS.includes(tab)));
   const parsed = parseTab(params.get('tab'));
   const tab = tabs.includes(parsed) ? parsed : 'all';
   const owner = parseOwner(params.get('owner'));
-  const archived = tab === 'chats' && params.get('archived') === '1';
+  const ownOnly = HARNESS_TABS.includes(tab);
+  const quickOptions = quickFiltersFor(tab);
+  const parsedQuick = parseQuick(params.get('filter'));
+  const quick = parsedQuick && quickOptions.includes(parsedQuick) ? parsedQuick : null;
+  const archived = (tab === 'chats' || tab === 'attachments') && params.get('archived') === '1';
   const [search, setSearch] = useState(params.get('q') ?? '');
 
   const setParams = useCallback(
@@ -41,7 +46,8 @@ function LibraryContent() {
   }, [search, params, setParams]);
 
   const lib = useLibrary(tab, { search: params.get('q') ?? '', owner, archived }, projectsEnabled);
-  const filtered = Boolean(params.get('q')) || owner !== 'anyone' || archived;
+  const filtered = Boolean(params.get('q')) || owner !== 'anyone' || archived || quick !== null;
+  const shown = applyQuick(lib.items, quick);
   const menu = (label: string, testId: string, children: React.ReactNode, disabled = false) => (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger disabled={disabled}>
@@ -67,9 +73,9 @@ function LibraryContent() {
                 {t(`library.owner.${o}`)}
               </DropdownMenu.CheckboxItem>
             )),
-            archived,
+            archived || ownOnly,
           )}
-          {tab === 'chats' &&
+          {(tab === 'chats' || tab === 'attachments') &&
             menu(
               archived ? t('library.status.archived') : t('library.status.active'),
               'library-status',
@@ -112,9 +118,25 @@ function LibraryContent() {
             variant={tab === id ? 'solid' : 'soft'}
             color="gray"
             style={{ minHeight: 44 }}
-            onClick={() => setParams({ tab: id === 'all' ? null : id, archived: null })}
+            onClick={() => setParams({ tab: id === 'all' ? null : id, archived: null, filter: null })}
           >
             {t(`library.tab.${id}`)}
+          </Button>
+        ))}
+      </Flex>
+      <Flex gap="2" wrap="wrap" role="group" aria-label={t('library.quickFilters')}>
+        {quickOptions.map((q) => (
+          <Button
+            key={q}
+            size="1"
+            variant={quick === q ? 'solid' : 'soft'}
+            color="gray"
+            aria-pressed={quick === q}
+            data-testid={`library-quick-${q}`}
+            style={{ minHeight: 44 }}
+            onClick={() => setParams({ filter: quick === q ? null : q })}
+          >
+            {t(`library.quick.${q}`)}
           </Button>
         ))}
       </Flex>
@@ -132,12 +154,12 @@ function LibraryContent() {
         <Text size="2" color="gray">
           {t('library.loading')}
         </Text>
-      ) : lib.items.length === 0 && lib.failed.length === 0 ? (
+      ) : shown.length === 0 && lib.failed.length === 0 ? (
         <Text size="2" color="gray" data-testid="library-empty">
           {filtered ? t('library.noMatches') : t('library.empty')}
         </Text>
       ) : (
-        <LibraryList items={lib.items} showPinned={(tab === 'all' || tab === 'chats') && !filtered} />
+        <LibraryList items={shown} showPinned={(tab === 'all' || tab === 'chats') && !filtered} />
       )}
       {lib.hasMore && !lib.loading && (
         <Button variant="soft" color="gray" loading={lib.loadingMore} onClick={() => void lib.loadMore()} style={{ alignSelf: 'center' }}>

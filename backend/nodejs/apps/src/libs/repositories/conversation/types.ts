@@ -25,6 +25,7 @@ import type {
 } from '../../../modules/enterprise_search/types/conversation.interfaces';
 import type { Tx } from '../uow';
 import type { SettledApproval } from './record-redaction';
+import type { OwnAttachmentChat, OwnAttachmentRow } from './chat-files';
 
 /** Plain chats and agent chats share one collection; an agent scope may name the agent. */
 export type SessionScope =
@@ -2228,6 +2229,21 @@ export interface ConversationRepository {
     recordIds: readonly string[],
     ownerOf?: ReadonlyMap<string, string>,
   ): Promise<Map<string, string>>;
+  /** The newest question rows, up to `limit`, that attach files in the chats `sessionIds` name (not deleted, in the org). */
+  listAttachmentRowsIn(
+    orgId: string,
+    sessionIds: readonly string[],
+    limit: number,
+  ): Promise<OwnAttachmentRow[]>;
+  /**
+   * The newest question rows, up to `limit`, that attach files in the caller's own chats (archived or not, as asked),
+   * with those chats. Not filtered for who wrote a row or whether it was copied: `ownAttachments` decides that.
+   */
+  listOwnAttachmentRows(
+    orgId: string,
+    userId: string,
+    options: { archived: boolean; limit: number },
+  ): Promise<{ chats: OwnAttachmentChat[]; rows: OwnAttachmentRow[] }>;
   /**
    * The chats, not deleted, that hold one of `files` for its owner now, each with the ones it holds: the owner sent a
    * message that attaches the file, or an answer in a chat of theirs cites it as a chat attachment (their own copy of a

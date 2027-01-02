@@ -36,6 +36,7 @@ import {
 import { describeConversationChangeContract } from './contract/conversation-changes.contract';
 import { describeMemoryServeGateContract } from './contract/memory-serve-gate.contract';
 import { describeChatRecordsContract } from './contract/chat-records.contract';
+import { describeOwnAttachmentsContract } from './contract/own-attachments.contract';
 import { describePartRegistryContract } from '../modules/agent-harness/support/part-registry-contract';
 import { describeMemoryPartsContract, type MemoryPartsFixture } from './contract/memory-parts.contract';
 import { MongoPartRegistry } from '../../src/libs/repositories/agent-harness/memory-parts/mongo';
@@ -93,6 +94,10 @@ describe('MongoConversationRepository against a real MongoDB', function () {
   // Each call runs as a request of its org does, as on PostgreSQL: methods that name no org act for the bound one.
   const ledger = new OrgLedger();
   describeChatRecordsContract({
+    repo: scoped(new MongoConversationRepository(), ledger, CONVERSATION_ORG_ARGS),
+    newId: () => new mongoose.Types.ObjectId().toHexString(),
+  });
+  describeOwnAttachmentsContract({
     repo: scoped(new MongoConversationRepository(), ledger, CONVERSATION_ORG_ARGS),
     newId: () => new mongoose.Types.ObjectId().toHexString(),
   });

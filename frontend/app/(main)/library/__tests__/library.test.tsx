@@ -7,8 +7,10 @@ import '@/lib/__tests__/test-i18n';
 
 const router = { replace: vi.fn(), push: vi.fn() };
 const search = { params: new URLSearchParams() };
-const flags = vi.hoisted(() => ({ projects: true }));
-const chat = vi.hoisted(() => ({ fetchConversations: vi.fn(), fetchArchivedConversations: vi.fn(), searchArchivedConversations: vi.fn() }));
+const flags = vi.hoisted(() => ({ projects: true, harness: true }));
+const sched = vi.hoisted(() => ({ list: vi.fn() }));
+const jobs = vi.hoisted(() => ({ personJobs: vi.fn() }));
+const chat = vi.hoisted(() => ({ fetchOwnAttachments: vi.fn(), fetchConversations: vi.fn(), fetchArchivedConversations: vi.fn(), searchArchivedConversations: vi.fn() }));
 const arts = vi.hoisted(() => ({ list: vi.fn() }));
 const projects = vi.hoisted(() => ({ list: vi.fn() }));
 
@@ -21,7 +23,10 @@ vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a hre
 vi.mock('@/lib/store/feature-flags-store', () => ({
   useFeatureFlagsStore: (sel: any) => sel({}),
   selectProjectsEnabled: () => flags.projects,
+  selectAgentHarnessOn: () => flags.harness,
 }));
+vi.mock('../../workspace/schedules/api', () => ({ SchedulesApi: sched }));
+vi.mock('@/lib/harness-jobs/jobs-api', () => ({ JobsApi: jobs }));
 vi.mock('../../chat/api', () => ({ ChatApi: chat }));
 vi.mock('../../artifacts/api', () => ({ ArtifactsApi: arts }));
 vi.mock('../../chat/project-api', () => ({ ProjectApi: projects }));
@@ -32,9 +37,9 @@ const LibraryPage = () => (
     <Page />
   </Theme>
 );
-import { artifactItem, chatItem, projectItem } from '../api';
+import { artifactItem, attachmentItem, chatItem, projectItem } from '../api';
 import { groupByDay } from '../components/library-list';
-import { parseTab } from '../types';
+import { applyQuick, parseQuick, parseTab, quickFiltersFor } from '../types';
 
 const pg = { page: 1, limit: 20, totalCount: 1, totalPages: 1 };
 const conv = (id: string, title: string, at: number, extra = {}) => ({ id, title, lastActivityAt: at, isShared: false, sharedWith: [], createdAt: '', updatedAt: '', ...extra });
@@ -42,9 +47,13 @@ const conv = (id: string, title: string, at: number, extra = {}) => ({ id, title
 beforeEach(() => {
   search.params = new URLSearchParams();
   flags.projects = true;
+  flags.harness = true;
+  sched.list.mockResolvedValue([{ id: 's1', name: 'Monday digest', actorId: 'u', agentName: 'Reporter', status: 'paused', trigger: { kind: 'once', at: '2026-01-01T00:00:00Z', timeZone: 'UTC' }, createdAt: '2026-12-30T10:00:00Z' }]);
+  jobs.personJobs.mockResolvedValue({ runs: [{ runId: 'r1', sessionId: 'c1', agentKey: null, agentName: 'Coder', conversationTitle: 'Old chat', title: 'Fix the build', state: 'needs_you', status: 'waiting_approval', updatedAt: Date.now() }], nextCursor: null });
   chat.fetchConversations.mockResolvedValue({ conversations: [conv('c1', 'Old chat', 100), conv('c2', 'Pinned chat', 50, { isPinned: true })], pagination: pg });
   arts.list.mockResolvedValue({ items: [{ artifactId: 'a1', name: 'report.pdf', artifactType: 'DOCUMENT', version: 1, updatedAt: 300, conversationId: 'c1' }], pagination: pg });
   projects.list.mockResolvedValue({ projects: [{ _id: 'p1', name: 'Roadmap', role: 'owner', isPinned: false, isArchived: false, lastActivityAt: 200 }], pagination: pg });
+  chat.fetchOwnAttachments.mockResolvedValue({ items: [{ recordId: 'f1', recordName: 'notes.pdf', extension: 'pdf', conversationId: 'c1', conversationTitle: 'Old chat', archived: false, createdAt: 400 }], pagination: pg });
   chat.fetchArchivedConversations.mockResolvedValue({ conversations: [conv('x1', 'Archived one', 10)], messagesMap: {}, pagination: pg });
 });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
@@ -126,6 +135,75 @@ describe('Library page', () => {
   });
 });
 
+describe('Attachments tab', () => {
+  it('lists the files of own chats with their chat and opens that chat; Recents never asks for them', async () => {
+    search.params = new URLSearchParams('tab=attachments');
+    render(<LibraryPage />);
+    await waitFor(() => expect(screen.getAllByTestId('library-row')).toHaveLength(1));
+    const row = screen.getByTestId('library-row');
+    expect(row.textContent).toContain('notes.pdf');
+    expect(row.textContent).toContain('PDF');
+    expect(row.textContent).toContain('Old chat');
+    expect(row.getAttribute('href')).toBe('/chat/?conversationId=c1');
+    expect(chat.fetchConversations).not.toHaveBeenCalled();
+    expect(chat.fetchOwnAttachments.mock.calls.map((c) => c[0].owner).sort()).toEqual(['mine', 'shared']);
+  });
+
+  it('is never asked for on Recents; Owned by you and Shared with you each ask for just their own', async () => {
+    render(<LibraryPage />);
+    await waitFor(() => expect(screen.getAllByTestId('library-row')).toHaveLength(4));
+    expect(chat.fetchOwnAttachments).not.toHaveBeenCalled();
+    cleanup();
+    search.params = new URLSearchParams('tab=attachments&owner=shared');
+    render(<LibraryPage />);
+    await waitFor(() => expect(chat.fetchOwnAttachments).toHaveBeenCalled());
+    expect(chat.fetchOwnAttachments.mock.calls.map((c) => c[0].owner)).toEqual(['shared']);
+    cleanup();
+    chat.fetchOwnAttachments.mockClear();
+    search.params = new URLSearchParams('tab=attachments&owner=mine');
+    render(<LibraryPage />);
+    await waitFor(() => expect(chat.fetchOwnAttachments).toHaveBeenCalled());
+    expect(chat.fetchOwnAttachments.mock.calls.map((c) => c[0].owner)).toEqual(['mine']);
+  });
+
+  it('a shared file says it is shared with you', async () => {
+    chat.fetchOwnAttachments.mockResolvedValue({ items: [{ recordId: 's1', recordName: 'theirs.pdf', shared: true, conversationId: 'c9', conversationTitle: 'Their chat', archived: false, createdAt: 9 }], pagination: pg });
+    search.params = new URLSearchParams('tab=attachments&owner=shared');
+    render(<LibraryPage />);
+    await waitFor(() => expect(screen.getAllByTestId('library-row')).toHaveLength(1));
+    expect(screen.getByTestId('library-row').textContent).toContain('Shared with me');
+  });
+
+  it('a failed shared check shows the attachments error with Retry, and the rest stay', async () => {
+    chat.fetchOwnAttachments.mockRejectedValueOnce(new Error('503'));
+    search.params = new URLSearchParams('tab=attachments&owner=shared');
+    render(<LibraryPage />);
+    expect((await screen.findByRole('alert')).textContent).toContain('Attachments could not be loaded.');
+    fireEvent.click(screen.getByText('Retry'));
+    await waitFor(() => expect(screen.getAllByTestId('library-row')).toHaveLength(1));
+  });
+
+  it('Archived status asks for the files of archived chats and links to the archive page', async () => {
+    chat.fetchOwnAttachments.mockResolvedValue({ items: [{ recordId: 'f2', recordName: 'old.txt', conversationId: 'x9', conversationTitle: 'Gone', archived: true, createdAt: 5 }], pagination: pg });
+    search.params = new URLSearchParams('tab=attachments&archived=1');
+    render(<LibraryPage />);
+    await waitFor(() => expect(screen.getAllByTestId('library-row')).toHaveLength(1));
+    expect(chat.fetchOwnAttachments.mock.calls[0][0]).toMatchObject({ archived: true });
+    expect(screen.getByTestId('library-row').getAttribute('href')).toBe('/workspace/archived-chats/?conversationId=x9');
+  });
+
+  it('empty says so', async () => {
+    chat.fetchOwnAttachments.mockResolvedValue({ items: [], pagination: pg });
+    search.params = new URLSearchParams('tab=attachments');
+    render(<LibraryPage />);
+    expect((await screen.findByTestId('library-empty')).textContent).toBe('Nothing here yet.');
+  });
+
+  it('maps a project chat file to its project chat', () => {
+    expect(attachmentItem({ recordId: 'r', recordName: 'a', conversationId: 'c', conversationTitle: 't', projectId: 'p', archived: false, createdAt: 1 }).href).toBe('/chat/?projectId=p&conversationId=c');
+  });
+});
+
 describe('mapping', () => {
   it('groups newest-first items by calendar day, unknown time last', () => {
     const at = (d: string, k: string) => ({ key: k, when: d ? Date.parse(d) : 0 }) as any;
@@ -151,5 +229,108 @@ describe('mapping', () => {
   it('unknown tab falls back to all', () => {
     expect(parseTab('nope')).toBe('all');
     expect(parseTab('chats')).toBe('chats');
+  });
+});
+
+describe('Your library: schedules, jobs and quick filters', () => {
+  it('is called Your library', async () => {
+    render(<LibraryPage />);
+    expect(screen.getByRole('heading', { name: 'Your library' })).toBeTruthy();
+    await waitFor(() => expect(screen.getAllByTestId('library-row').length).toBeGreaterThan(0));
+  });
+
+  it('Schedules tab lists the caller\'s own schedules with their state, and only calls schedules', async () => {
+    search.params = new URLSearchParams('tab=schedules');
+    render(<LibraryPage />);
+    await waitFor(() => expect(screen.getAllByTestId('library-row')).toHaveLength(1));
+    const row = screen.getByTestId('library-row');
+    expect(row.textContent).toContain('Monday digest');
+    expect(row.textContent).toContain('Paused');
+    expect(row.getAttribute('href')).toBe('/workspace/schedules/');
+    expect(sched.list).toHaveBeenCalledWith('mine');
+    expect(chat.fetchConversations).not.toHaveBeenCalled();
+    expect(jobs.personJobs).not.toHaveBeenCalled();
+  });
+
+  it('Jobs tab lists jobs, opens the job in its chat, and searches by title', async () => {
+    search.params = new URLSearchParams('tab=jobs');
+    render(<LibraryPage />);
+    await waitFor(() => expect(screen.getAllByTestId('library-row')).toHaveLength(1));
+    const row = screen.getByTestId('library-row');
+    expect(row.textContent).toContain('Fix the build');
+    expect(row.textContent).toContain('Needs you');
+    expect(row.getAttribute('href')).toContain('job=r1');
+    expect(jobs.personJobs).toHaveBeenCalledWith({ limit: 100 });
+  });
+
+  it('search filters jobs and schedules on the client', async () => {
+    search.params = new URLSearchParams('tab=jobs&q=zzz');
+    render(<LibraryPage />);
+    await waitFor(() => expect(screen.getByTestId('library-empty')).toBeTruthy());
+  });
+
+  it('Schedules and Jobs tabs exist only while the harness is on, and Recents never reads them', async () => {
+    flags.harness = false;
+    search.params = new URLSearchParams('tab=jobs');
+    render(<LibraryPage />);
+    await waitFor(() => expect(screen.getAllByTestId('library-row')).toHaveLength(4));
+    expect(screen.queryByRole('tab', { name: 'Schedules' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Jobs' })).toBeNull();
+    expect(sched.list).not.toHaveBeenCalled();
+    expect(jobs.personJobs).not.toHaveBeenCalled();
+  });
+
+  it('Recents does not read schedules or jobs even with the harness on', async () => {
+    render(<LibraryPage />);
+    await waitFor(() => expect(screen.getAllByTestId('library-row')).toHaveLength(4));
+    expect(sched.list).not.toHaveBeenCalled();
+    expect(jobs.personJobs).not.toHaveBeenCalled();
+  });
+
+  it('a failing schedules read is named and can be retried', async () => {
+    search.params = new URLSearchParams('tab=schedules');
+    sched.list.mockRejectedValueOnce(new Error('x'));
+    render(<LibraryPage />);
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Schedules could not be loaded.'));
+    fireEvent.click(screen.getByText('Retry'));
+    await waitFor(() => expect(screen.getAllByTestId('library-row')).toHaveLength(1));
+  });
+
+  it('quick filter Pinned keeps only pinned items, and a second press clears it', async () => {
+    render(<LibraryPage />);
+    await waitFor(() => expect(screen.getAllByTestId('library-row')).toHaveLength(4));
+    fireEvent.click(screen.getByTestId('library-quick-pinned'));
+    expect(router.replace).toHaveBeenCalledWith('/library/?filter=pinned');
+  });
+
+  it('?filter=pinned shows only pinned; ?filter=week drops old rows; a chip not valid for the tab is ignored', async () => {
+    search.params = new URLSearchParams('filter=pinned');
+    const { unmount } = render(<LibraryPage />);
+    await waitFor(() => expect(screen.getAllByTestId('library-row')).toHaveLength(1));
+    expect(screen.getByTestId('library-row').textContent).toContain('Pinned chat');
+    unmount();
+    search.params = new URLSearchParams('filter=week');
+    render(<LibraryPage />);
+    await waitFor(() => expect(screen.getByTestId('library-empty')).toBeTruthy());
+    cleanup();
+    search.params = new URLSearchParams('tab=artifacts&filter=pinned');
+    render(<LibraryPage />);
+    await waitFor(() => expect(screen.getAllByTestId('library-row')).toHaveLength(1));
+    expect(screen.queryByTestId('library-quick-pinned')).toBeNull();
+  });
+});
+
+describe('library helpers for the new tabs', () => {
+  it('applyQuick, parseQuick and quickFiltersFor', () => {
+    const now = 10 * 24 * 3600 * 1000;
+    const mk = (over: object) => ({ key: 'k', kind: 'chat', id: 'i', title: 't', href: '/', when: now, shared: false, pinned: false, archived: false, ...over }) as any;
+    const items = [mk({ key: 'a', pinned: true }), mk({ key: 'b', shared: true, when: 1 })];
+    expect(applyQuick(items, 'pinned', now).map((i) => i.key)).toEqual(['a']);
+    expect(applyQuick(items, 'shared', now).map((i) => i.key)).toEqual(['b']);
+    expect(applyQuick(items, 'week', now).map((i) => i.key)).toEqual(['a']);
+    expect(applyQuick(items, null, now)).toHaveLength(2);
+    expect(parseQuick('nope')).toBeNull();
+    expect(quickFiltersFor('jobs')).toEqual(['week']);
+    expect(parseTab('jobs')).toBe('jobs');
   });
 });

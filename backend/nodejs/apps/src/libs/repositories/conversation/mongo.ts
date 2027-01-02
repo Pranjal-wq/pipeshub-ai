@@ -53,6 +53,9 @@ import {
   type CarryingRow,
   type FileRow,
   type RowAuthorship,
+  OWN_ATTACHMENT_CHATS,
+  type OwnAttachmentChat,
+  type OwnAttachmentRow,
 } from './chat-files';
 import { CHAT_SOURCE_KIND, cleanBlockFill } from './citation-fields';
 import { appendChanges, inChangeUnit } from './change-rows/mongo';
@@ -5057,6 +5060,105 @@ export class MongoConversationRepository implements ConversationRepository {
     for (const session of sessions)
       found.set(String(session._id), shownTitle(session.title) ?? '');
     return found;
+  }
+
+  async listOwnAttachmentRows(
+    orgId: string,
+    userId: string,
+    options: { archived: boolean; limit: number },
+  ): Promise<{ chats: OwnAttachmentChat[]; rows: OwnAttachmentRow[] }> {
+    if (!validIds(orgId, userId)) return { chats: [], rows: [] };
+    const sessions = await ChatSession.find(
+      {
+        orgId: oid(orgId),
+        userId: oid(userId),
+        isDeleted: { $ne: true },
+        isArchived: options.archived ? true : { $ne: true },
+      },
+      { title: 1, agentKey: 1, projectId: 1, isArchived: 1, metadata: 1 },
+    )
+      .sort({ lastActivityAt: -1 })
+      .limit(OWN_ATTACHMENT_CHATS)
+      .read('primary')
+      .lean<
+        Array<{
+          _id: unknown;
+          title?: string;
+          agentKey?: string | null;
+          projectId?: unknown;
+          isArchived?: boolean;
+          metadata?: Record<string, unknown> | null;
+        }>
+      >();
+    if (sessions.length === 0) return { chats: [], rows: [] };
+    return {
+      chats: sessions.map((s) => ({
+        sessionId: String(s._id),
+        title: shownTitle(s.title) ?? '',
+        agentKey: s.agentKey,
+        projectId: s.projectId ? String(s.projectId) : null,
+        archived: s.isArchived === true,
+        metadata: s.metadata,
+      })),
+      rows: await this.listAttachmentRowsIn(
+        orgId,
+        sessions.map((s) => String(s._id)),
+        options.limit,
+      ),
+    };
+  }
+
+  async listAttachmentRowsIn(
+    orgId: string,
+    sessionIds: readonly string[],
+    limit: number,
+  ): Promise<OwnAttachmentRow[]> {
+    const ids = sessionIds.filter((id) => validIds(id));
+    if (!validIds(orgId) || ids.length === 0) return [];
+    const found = await ChatSessionMessage.find(
+      {
+        orgId: oid(orgId),
+        sessionId: { $in: ids.map(oid) },
+        messageType: 'user_query',
+        'attachments.0': { $exists: true },
+        ...NOT_REMOVED,
+      },
+      {
+        sessionId: 1,
+        seq: 1,
+        createdAt: 1,
+        senderId: 1,
+        authorUserId: 1,
+        requestedBy: 1,
+        copied: 1,
+        attachments: 1,
+      },
+    )
+      .sort({ createdAt: -1 })
+      .limit(limit)
+      .read('primary')
+      .lean<
+        Array<{
+          sessionId: unknown;
+          seq: number;
+          createdAt: Date;
+          senderId?: unknown;
+          authorUserId?: unknown;
+          requestedBy?: unknown;
+          copied?: boolean | null;
+          attachments?: unknown[];
+        }>
+      >();
+    return found.map((m) => ({
+      sessionId: String(m.sessionId),
+      seq: m.seq,
+      createdAt: new Date(m.createdAt).getTime(),
+      senderId: m.senderId,
+      authorUserId: m.authorUserId,
+      requestedBy: m.requestedBy,
+      copied: m.copied,
+      attachments: m.attachments ?? [],
+    }));
   }
 
   async listOwnedForHandover(

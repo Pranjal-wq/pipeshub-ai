@@ -442,7 +442,7 @@
     "tasks": "Tasks",
     "jobsWorkingAria_one": "{{count}} job working",
     "jobsWorkingAria_other": "{{count}} jobs working",
-    "library": "Library"
+    "library": "Your library"
   },
   "artifacts": {
     "title": "All artifacts",
@@ -12764,7 +12764,7 @@
     "requestFailed": "The upgrade could not be requested. Try again, or run the upgrade command instead."
   },
   "library": {
-    "title": "Library",
+    "title": "Your library",
     "search": "Search your library",
     "empty": "Nothing here yet.",
     "noMatches": "No matches.",
@@ -12778,17 +12778,26 @@
       "all": "Recents",
       "chats": "Chats",
       "artifacts": "Artifacts",
-      "projects": "Projects"
+      "projects": "Projects",
+      "attachments": "Attachments",
+      "schedules": "Schedules",
+      "jobs": "Jobs"
     },
     "kind": {
       "chat": "Chat",
       "artifact": "Artifact",
-      "project": "Project"
+      "project": "Project",
+      "attachment": "Attachment",
+      "schedule": "Schedule",
+      "job": "Job"
     },
     "loadFailed": {
       "chat": "Chats could not be loaded.",
       "artifact": "Artifacts could not be loaded.",
-      "project": "Projects could not be loaded."
+      "project": "Projects could not be loaded.",
+      "attachment": "Attachments could not be loaded.",
+      "schedule": "Schedules could not be loaded.",
+      "job": "Jobs could not be loaded."
     },
     "owner": {
       "anyone": "Owned by anyone",
@@ -12804,6 +12813,23 @@
     "newProject": "New project",
     "today": "Today",
     "yesterday": "Yesterday",
-    "earlier": "Earlier"
+    "earlier": "Earlier",
+    "quick": {
+      "pinned": "Pinned",
+      "shared": "Shared",
+      "week": "Last 7 days"
+    },
+    "state": {
+      "active": "Active",
+      "paused": "Paused",
+      "disabled": "Disabled",
+      "upNext": "Up next",
+      "working": "Working",
+      "needsYou": "Needs you",
+      "done": "Done",
+      "couldntFinish": "Couldn't finish",
+      "stopped": "Stopped"
+    },
+    "quickFilters": "Quick filters"
   }
 }

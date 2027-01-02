@@ -86,6 +86,9 @@ import {
   type FileRow,
   type HandedChat,
   type RowAuthorship,
+  OWN_ATTACHMENT_CHATS,
+  type OwnAttachmentChat,
+  type OwnAttachmentRow,
 } from './chat-files';
 import { asItsWriters, TURN_WRITER } from './hand-overs/turn-writer';
 import {
@@ -5734,6 +5737,88 @@ export class PgConversationRepository
       );
       for (const row of rows) found.set(row.id, shownTitle(row.title) ?? '');
       return found;
+    });
+  }
+
+  async listOwnAttachmentRows(
+    orgId: string,
+    userId: string,
+    options: { archived: boolean; limit: number },
+  ): Promise<{ chats: OwnAttachmentChat[]; rows: OwnAttachmentRow[] }> {
+    const user = oidOf(userId);
+    if (!oidOf(orgId) || !user) return { chats: [], rows: [] };
+    return inUnit(undefined, { write: false }, async (k) => {
+      assertOrg(k, orgId);
+      const { rows: chats } = await k.query<{
+        id: string;
+        title: string | null;
+        agent_key: string | null;
+        project_id: string | null;
+        is_archived: boolean;
+        metadata: Record<string, unknown> | null;
+      }>(
+        `/* pipeshub:conversation.own_attachment_chats */ SELECT s.id, s.title, s.agent_key, s.project_id, s.is_archived, s.metadata
+           FROM conversation.chat_sessions s
+          WHERE s.org_id = $1 AND s.user_id = $2::text AND NOT s.is_deleted AND s.is_archived = $3
+          ORDER BY s.last_activity_at DESC LIMIT $4`,
+        [k.orgId, user, options.archived, OWN_ATTACHMENT_CHATS],
+      );
+      if (chats.length === 0) return { chats: [], rows: [] };
+      return {
+        chats: chats.map((c) => ({
+          sessionId: c.id,
+          title: shownTitle(c.title) ?? '',
+          agentKey: c.agent_key,
+          projectId: c.project_id,
+          archived: c.is_archived,
+          metadata: c.metadata,
+        })),
+        rows: await this.listAttachmentRowsIn(
+          orgId,
+          chats.map((c) => c.id),
+          options.limit,
+        ),
+      };
+    });
+  }
+
+  async listAttachmentRowsIn(
+    orgId: string,
+    sessionIds: readonly string[],
+    limit: number,
+  ): Promise<OwnAttachmentRow[]> {
+    const ids = oidsOf([...new Set(sessionIds)]);
+    if (!oidOf(orgId) || ids.length === 0) return [];
+    return inUnit(undefined, { write: false }, async (k) => {
+      assertOrg(k, orgId);
+      const { rows } = await k.query<{
+        session_id: string;
+        seq: string | number;
+        created_at: Date;
+        sender_id: string | null;
+        author_user_id: string | null;
+        requested_by: string | null;
+        copied: boolean;
+        attachments: unknown[];
+      }>(
+        `/* pipeshub:conversation.attachment_rows_in */ SELECT m.session_id, m.seq, m.created_at, m.sender_id, m.author_user_id,
+            m.requested_by, COALESCE(m.harness->>'copied' = 'true', false) AS copied, m.attachments
+           FROM conversation.chat_messages m
+          WHERE m.org_id = $1 AND m.session_id = ANY($2::text[]) AND m.message_type = 'user_query'
+            AND m.attachments <> '[]'::jsonb AND ${LIVE_ROW}
+          ORDER BY m.created_at DESC LIMIT $3`,
+        [k.orgId, ids, limit],
+      );
+      return rows.map((m) => ({
+        sessionId: m.session_id,
+        seq: Number(m.seq),
+        createdAt: new Date(m.created_at).getTime(),
+        senderId: m.sender_id,
+        authorUserId: m.author_user_id,
+        requestedBy: m.requested_by,
+        copied: m.copied,
+        attachments: m.attachments,
+      }));
     });
   }
 

@@ -1,10 +1,17 @@
 import { ChatApi } from '../chat/api';
 import { ProjectApi } from '../chat/project-api';
 import { ArtifactsApi } from '../artifacts/api';
+import { SchedulesApi } from '../workspace/schedules/api';
+import { JobsApi } from '@/lib/harness-jobs/jobs-api';
+import { statusOfPersonRun } from '@/lib/harness-jobs/jobs-list';
+import { chatAtHref } from '../jobs/url-params';
 import { buildChatHref } from '../chat/build-chat-url';
 import type { Conversation } from '../chat/types';
+import type { OwnChatAttachment } from '../chat/api';
 import type { ProjectSummary } from '../chat/project-types';
 import type { ArtifactListItem } from '../artifacts/types';
+import type { Schedule } from '../workspace/schedules/types';
+import type { PersonRuns } from '@/lib/contracts/harness/generated/ext/pipeshub/api/person-runs';
 import type { LibraryFilters, LibraryItem, LibraryKind } from './types';
 
 export const PAGE_SIZE = 20;
@@ -58,6 +65,59 @@ export function artifactItem(a: ArtifactListItem): LibraryItem {
   };
 }
 
+export function attachmentItem(a: OwnChatAttachment): LibraryItem {
+  return {
+    key: `attachment:${a.conversationId}:${a.recordId}`,
+    kind: 'attachment',
+    id: a.recordId,
+    title: a.recordName,
+    href: a.archived
+      ? `/workspace/archived-chats/?conversationId=${encodeURIComponent(a.conversationId)}`
+      : buildChatHref({ agentId: a.agentKey, projectId: a.projectId, conversationId: a.conversationId }),
+    when: a.createdAt,
+    shared: a.shared === true,
+    pinned: false,
+    archived: a.archived,
+    artifactType: (a.extension || '').toUpperCase() || undefined,
+    sourceTitle: a.conversationTitle,
+  };
+}
+
+export function scheduleItem(s: Schedule): LibraryItem {
+  return {
+    key: `schedule:${s.id}`,
+    kind: 'schedule',
+    id: s.id,
+    title: s.name,
+    href: '/workspace/schedules/',
+    when: time(s.createdAt),
+    shared: false,
+    pinned: false,
+    archived: false,
+    sourceTitle: s.agentName ?? undefined,
+    state: s.status,
+  };
+}
+
+export function jobItem(r: PersonRuns['runs'][number]): LibraryItem {
+  return {
+    key: `job:${r.runId}`,
+    kind: 'job',
+    id: r.runId,
+    title: r.title || r.agentName || r.conversationTitle || r.runId,
+    href: chatAtHref({ conversationId: r.sessionId, agentKey: r.agentKey, jobRunId: r.runId }),
+    when: r.updatedAt,
+    shared: false,
+    pinned: false,
+    archived: false,
+    sourceTitle: r.conversationTitle ?? undefined,
+    state: statusOfPersonRun(r),
+  };
+}
+
+const matches = (item: LibraryItem, search?: string) =>
+  !search || `${item.title} ${item.sourceTitle ?? ''}`.toLowerCase().includes(search.toLowerCase());
+
 export function projectItem(p: ProjectSummary): LibraryItem {
   return {
     key: `project:${p._id}`,
@@ -90,6 +150,28 @@ export async function fetchLibraryPage(kind: LibraryKind, page: number, f: Libra
       items: rs.flatMap((r) => r.conversations.map((c) => chatItem(c, false))),
       hasMore: rs.some((r) => page < r.pagination.totalPages),
     };
+  }
+  if (kind === 'attachment') {
+    // Like chats: "anyone" is the caller's own and the shared ones, read side by side.
+    const owners = f.owner === 'anyone' ? (['mine', 'shared'] as const) : ([f.owner] as const);
+    const rs = await Promise.all(
+      owners.map((owner) =>
+        ChatApi.fetchOwnAttachments({ page, limit: PAGE_SIZE, search, archived: f.archived, owner }),
+      ),
+    );
+    return {
+      items: rs.flatMap((r) => r.items.map(attachmentItem)),
+      hasMore: rs.some((r) => page < r.pagination.totalPages),
+    };
+  }
+  // shortcut: schedules and jobs are the caller's own, read whole (the newest 100 jobs) and searched here, not paged; add a cursor when someone has more.
+  if (kind === 'schedule') {
+    const all = (await SchedulesApi.list('mine')).map(scheduleItem).filter((i) => matches(i, search));
+    return { items: all, hasMore: false };
+  }
+  if (kind === 'job') {
+    const r = await JobsApi.personJobs({ limit: 100 });
+    return { items: r.runs.map(jobItem).filter((i) => matches(i, search)), hasMore: false };
   }
   if (kind === 'artifact') {
     const r = await ArtifactsApi.list({

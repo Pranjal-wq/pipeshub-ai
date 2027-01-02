@@ -14,6 +14,7 @@ import { PgCitationVerificationStore } from '../../src/libs/repositories/citatio
 import { describeConversationChangeContract } from './contract/conversation-changes.contract';
 import { describeMemoryServeGateContract } from './contract/memory-serve-gate.contract';
 import { describeChatRecordsContract } from './contract/chat-records.contract';
+import { describeOwnAttachmentsContract } from './contract/own-attachments.contract';
 import { describePartRegistryContract } from '../modules/agent-harness/support/part-registry-contract';
 import { describeMemoryPartsContract, type MemoryPartsFixture } from './contract/memory-parts.contract';
 import { PgPartRegistry } from '../../src/libs/repositories/agent-harness/memory-parts/pg';
@@ -174,6 +175,10 @@ const shareAsEdition = (orgId: string, sessionId: string, share: { userId: strin
 
     describe('chat records', () => {
       describeChatRecordsContract({ repo: scoped(new PgConversationRepository(), ledger, CONVERSATION_ORG_ARGS), newId });
+    });
+
+    describe('own attachments', () => {
+      describeOwnAttachmentsContract({ repo: scoped(new PgConversationRepository(), ledger, CONVERSATION_ORG_ARGS), newId });
     });
 
     describe('ConversationRepository change rows', () => {

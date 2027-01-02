@@ -257,6 +257,9 @@ import { AppConfig, loadAppConfig } from '../../tokens_manager/config/config';
 import { HarnessArtifactEraser } from '../adapters/harness-artifact-eraser';
 import { TokenScopes } from '../../../libs/enums/token-scopes.enum';
 import { carriedAttachments } from '../lifecycle/carried-attachments';
+import { listAttachments } from '../controller/own-attachments.controller';
+import { attachmentsDeps } from '../controller/attachments-deps';
+import { listOwnAttachmentsQuerySchema } from '../validators/es_validators';
 import { readableChatFiles } from '../services/conversation/sharing/readable-chat-files';
 import {
   AuthenticatedServiceRequest,
@@ -784,6 +787,30 @@ export function createConversationalRouter(container: Container): Router {
     guards.authorize('send', 'chat'),
     guards.runLease('chat'),
     addMessageStreamInternal(appConfig, turnDeps),
+  );
+
+  const sharedAttachmentScope = guards.listScope('any', {
+    includeOwned: () => false,
+    includeShared: () => true,
+    archived: 'exclude',
+  });
+
+  /**
+   * @route GET /api/v1/conversations/attachments
+   * @desc Files the caller attached to their own chats (before `/:conversationId`, which would take the word)
+   * @access Private
+   */
+  router.get(
+    '/attachments',
+    authMiddleware.authenticate,
+    requireScopes(OAuthScopeNames.CONVERSATION_READ),
+    ValidationMiddleware.validate(listOwnAttachmentsQuerySchema),
+    // Shared chats are found by the rules the chat list reads them by; the caller's own need no scope.
+    (req, res, next) =>
+      req.query.owner === 'shared'
+        ? sharedAttachmentScope(req, res, next)
+        : next(),
+    listAttachments(attachmentsDeps(appConfig)),
   );
 
   /**

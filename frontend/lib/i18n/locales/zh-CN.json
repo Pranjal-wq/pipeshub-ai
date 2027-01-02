@@ -458,7 +458,7 @@
     "home": "首页",
     "tasks": "任务",
     "jobsWorkingAria_other": "{{count}} 项任务进行中",
-    "library": "Library"
+    "library": "Your library"
   },
   "artifacts": {
     "title": "所有产物",
@@ -12647,7 +12647,7 @@
     "requestFailed": "无法请求升级。请重试，或改为运行升级命令。"
   },
   "library": {
-    "title": "Library",
+    "title": "Your library",
     "search": "Search your library",
     "empty": "Nothing here yet.",
     "noMatches": "No matches.",
@@ -12661,17 +12661,26 @@
       "all": "Recents",
       "chats": "Chats",
       "artifacts": "Artifacts",
-      "projects": "Projects"
+      "projects": "Projects",
+      "attachments": "Attachments",
+      "schedules": "Schedules",
+      "jobs": "Jobs"
     },
     "kind": {
       "chat": "Chat",
       "artifact": "Artifact",
-      "project": "Project"
+      "project": "Project",
+      "attachment": "Attachment",
+      "schedule": "Schedule",
+      "job": "Job"
     },
     "loadFailed": {
       "chat": "Chats could not be loaded.",
       "artifact": "Artifacts could not be loaded.",
-      "project": "Projects could not be loaded."
+      "project": "Projects could not be loaded.",
+      "attachment": "Attachments could not be loaded.",
+      "schedule": "Schedules could not be loaded.",
+      "job": "Jobs could not be loaded."
     },
     "owner": {
       "anyone": "Owned by anyone",
@@ -12687,6 +12696,23 @@
     "newProject": "New project",
     "today": "Today",
     "yesterday": "Yesterday",
-    "earlier": "Earlier"
+    "earlier": "Earlier",
+    "quick": {
+      "pinned": "Pinned",
+      "shared": "Shared",
+      "week": "Last 7 days"
+    },
+    "state": {
+      "active": "Active",
+      "paused": "Paused",
+      "disabled": "Disabled",
+      "upNext": "Up next",
+      "working": "Working",
+      "needsYou": "Needs you",
+      "done": "Done",
+      "couldntFinish": "Couldn't finish",
+      "stopped": "Stopped"
+    },
+    "quickFilters": "Quick filters"
   }
 }

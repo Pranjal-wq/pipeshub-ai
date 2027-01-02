@@ -14,6 +14,9 @@ export function sourcesFor(tab: LibraryTab, projectsEnabled: boolean, f: Library
   if (tab === 'chats') return ['chat'];
   if (tab === 'artifacts') return ['artifact'];
   if (tab === 'projects') return projectsEnabled ? ['project'] : [];
+  if (tab === 'attachments') return ['attachment'];
+  if (tab === 'schedules') return ['schedule'];
+  if (tab === 'jobs') return ['job'];
   // Archived chats are a Chats-tab view only; All never shows them.
   return f.archived ? [] : ['chat', 'artifact', ...(projectsEnabled ? (['project'] as const) : [])];
 }

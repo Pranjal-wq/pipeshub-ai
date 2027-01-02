@@ -440,6 +440,23 @@ export function mapArchivedConversation(conv: ConversationApiResponse): Conversa
   return { ...mapApiConversationToConversation(conv), ...chatExtension.conversationFields(conv, { archived: true }) };
 }
 
+/** A file the caller attached to one of their own chats. */
+export interface OwnChatAttachment {
+  recordId: string;
+  recordName: string;
+  mimeType?: string;
+  extension?: string;
+  source?: 'upload' | 'paste-text';
+  /** The chat is someone else's, shared with the caller. */
+  shared?: boolean;
+  conversationId: string;
+  conversationTitle: string;
+  agentKey?: string;
+  projectId?: string;
+  archived: boolean;
+  createdAt: number;
+}
+
 export interface FetchConversationsOptions {
   /** 'owned' fetches the user's own chats; 'shared' fetches chats shared with them. */
   source: ConversationSource;
@@ -1083,6 +1100,25 @@ export const ChatApi = {
       source: data.source,
       pagination: data.pagination,
     };
+  },
+
+  /** The files the caller attached to chats of their own (`GET /conversations/attachments`). */
+  async fetchOwnAttachments(params: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    archived?: boolean;
+    owner?: 'mine' | 'shared';
+  }): Promise<{ items: OwnChatAttachment[]; pagination: ConversationsListResponse['pagination'] }> {
+    const query: Record<string, string | number> = { page: params.page ?? 1, limit: params.limit ?? 20 };
+    if (params.search?.trim()) query.search = params.search.trim();
+    if (params.archived) query.archived = 'true';
+    if (params.owner === 'shared') query.owner = 'shared';
+    const { data } = await apiClient.get<{
+      items: OwnChatAttachment[];
+      pagination: ConversationsListResponse['pagination'];
+    }>('/api/v1/conversations/attachments', { params: query, suppressErrorToast: true });
+    return data;
   },
 
   /**

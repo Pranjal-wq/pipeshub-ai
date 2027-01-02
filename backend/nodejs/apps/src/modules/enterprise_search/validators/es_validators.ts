@@ -2194,3 +2194,14 @@ export const compareChooseParamsSchema = z.object({
     }),
   }),
 });
+
+/** Schema for GET /conversations/attachments: the caller's own attached files. */
+export const listOwnAttachmentsQuerySchema = z.object({
+  query: z.object({
+    page: z.string().regex(/^\d+$/).optional(),
+    limit: z.string().regex(/^\d+$/).optional(),
+    search: z.string().max(1000).optional(),
+    archived: z.enum(['true', 'false', '1', '0']).optional(),
+    owner: z.enum(['mine', 'shared']).optional(),
+  }),
+});

@@ -25,15 +25,20 @@ export function groupByDay(items: LibraryItem[]): { day: number; items: LibraryI
   return groups;
 }
 
-const ICON: Record<LibraryKind, string> = { chat: 'chat_bubble', artifact: 'attachment', project: 'files' };
+const ICON: Record<LibraryKind, string> = { chat: 'chat_bubble', artifact: 'attachment', project: 'files', attachment: 'attach_file', schedule: 'schedule', job: 'work_history' };
 
 function Row({ item }: { item: LibraryItem }) {
   const { t } = useTranslation();
   const kindLabel = t(`library.kind.${item.kind}`);
-  const typeLabel = item.artifactType ? t(`artifacts.types.${item.artifactType}`, { defaultValue: item.artifactType }) : '';
+  const typeLabel = item.artifactType
+    ? item.kind === 'artifact'
+      ? t(`artifacts.types.${item.artifactType}`, { defaultValue: item.artifactType })
+      : item.artifactType
+    : '';
   const meta = [
     typeLabel || kindLabel,
     item.sourceTitle,
+    item.state ? t(`library.state.${item.state}`) : '',
     item.shared ? t('library.shared') : '',
     item.when ? formatRelativeTime(item.when) : '',
   ].filter(Boolean);

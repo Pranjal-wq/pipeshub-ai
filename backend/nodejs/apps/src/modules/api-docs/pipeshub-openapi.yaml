@@ -63392,6 +63392,159 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /conversations/attachments:
+    get:
+      tags:
+        - Conversations
+      summary: List the files you attached to your chats
+      description: |
+        The files the caller attached (uploaded or pasted) to chats they own, newest first.
+
+        With `owner=mine` (the default), only files that are surely the caller's are listed. A chat that was ever handed
+        over, a message copied in from another chat, a message another person wrote, and a file erased since are left
+        out. A file sent more than once in a chat is listed once, at its latest. Only the newest 2000 chats and 2000
+        messages with files are read.
+
+        With `owner=shared`, the files the owner of a chat shared with the caller attached to it, by the same rules,
+        and only those the caller may open now: each is decided by the record authorization with the caller's own
+        credential. A file the caller has not been given yet (it is given as they open the chat) is left out. Only the
+        newest 200 shared chats are read. A chat shared on is never an archived one, so `archived=true` lists nothing.
+        When the authorization cannot answer, the list is refused `503` and is never shown as empty.
+
+        The list covers the caller's chats that are not archived, or with `archived=true` only the archived ones.
+        `search` matches the file name or the chat title.
+      operationId: listOwnChatAttachments
+      security:
+        - bearerAuth: []
+        - oauth2: [conversation:read]
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: Page number (1-indexed).
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          description: Items per page (at most 100).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: search
+          in: query
+          required: false
+          description: Part of a file name or a chat title, any case.
+          schema:
+            type: string
+            maxLength: 1000
+        - name: owner
+          in: query
+          required: false
+          description: Whose chats the files are from; `mine` is the default.
+          schema:
+            type: string
+            enum: [mine, shared]
+            default: mine
+        - name: archived
+          in: query
+          required: false
+          description: List files of archived chats instead of the others.
+          schema:
+            type: string
+            enum: ['true', 'false', '1', '0']
+      responses:
+        '200':
+          description: One page of attached files
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [recordId, recordName, shared, conversationId, conversationTitle, archived, createdAt]
+                      properties:
+                        recordId:
+                          type: string
+                        recordName:
+                          type: string
+                        mimeType:
+                          type: string
+                        extension:
+                          type: string
+                        source:
+                          type: string
+                          enum: [upload, paste-text]
+                        shared:
+                          type: boolean
+                          description: The chat is someone else's, shared with the caller.
+                        conversationId:
+                          type: string
+                          description: The chat the file was attached to.
+                        conversationTitle:
+                          type: string
+                        agentKey:
+                          type: string
+                          description: Set when the chat is an agent's.
+                        projectId:
+                          type: string
+                          description: Set when the chat belongs to a project.
+                        archived:
+                          type: boolean
+                        createdAt:
+                          type: integer
+                          description: When the message that attached the file was written, in ms since the epoch.
+                  pagination:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      page:
+                        type: integer
+                      limit:
+                        type: integer
+                      totalCount:
+                        type: integer
+                      totalPages:
+                        type: integer
+        '400':
+          description: A query parameter failed validation (`VALIDATION_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Token is missing the `conversation:read` scope.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: With `owner=shared`, the record authorization could not say what the caller may open.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /conversations/show/archives:
     get:
       tags:

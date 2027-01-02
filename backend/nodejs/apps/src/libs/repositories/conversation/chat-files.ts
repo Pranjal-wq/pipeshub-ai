@@ -508,3 +508,101 @@ export const rowsCarrying = (
       copiedWithChat((chat.metadata ?? {}) as Record<string, unknown>, seq)
     );
   });
+
+/** A chat of the caller's that may hold files they attached (`listOwnAttachmentRows`). */
+export interface OwnAttachmentChat {
+  sessionId: string;
+  /** Whose chat it is, when not the caller's: a chat shared with them (the files that count are the owner's). */
+  ownerId?: string | null;
+  title?: string | null;
+  agentKey?: string | null;
+  projectId?: string | null;
+  archived: boolean;
+  metadata?: unknown;
+}
+
+/** A question row of such a chat that attaches files, as the stores read it. */
+export interface OwnAttachmentRow {
+  sessionId: string;
+  seq: number;
+  createdAt: number;
+  senderId?: unknown;
+  authorUserId?: unknown;
+  requestedBy?: unknown;
+  copied?: boolean | null;
+  attachments: unknown[];
+}
+
+/** One file the caller attached to a chat of theirs. */
+export interface OwnAttachmentDto {
+  recordId: string;
+  recordName: string;
+  mimeType?: string;
+  extension?: string;
+  source?: 'upload' | 'paste-text';
+  /** What the content store knows the file by; needed to ask whether a reader may open it. Never sent to a client. */
+  virtualRecordId?: string;
+  /** The chat is someone else's, shared with the caller. */
+  shared: boolean;
+  conversationId: string;
+  conversationTitle: string;
+  agentKey?: string;
+  projectId?: string;
+  archived: boolean;
+  createdAt: number;
+}
+
+/**
+ * The files `userId` attached to chats that were always theirs (or, with `ownerId`, the chat owner's files in chats
+ * shared with `userId`), newest first. Only what is surely theirs counts: a chat
+ * that ever changed hands (its rows may be another's), a row copied in from another chat, a row another person wrote,
+ * and a file erased since are all left out, whatever the chat's shares say. A file sent again lists once, at its latest.
+ */
+export function ownAttachments(
+  userId: string,
+  chats: readonly OwnAttachmentChat[],
+  rows: readonly OwnAttachmentRow[],
+): OwnAttachmentDto[] {
+  const chatOf = new Map(chats.map((c) => [c.sessionId, c]));
+  const seen = new Set<string>();
+  const out: OwnAttachmentDto[] = [];
+  for (const row of [...rows].sort((a, b) => b.createdAt - a.createdAt)) {
+    const chat = chatOf.get(row.sessionId);
+    if (!chat) continue;
+    const metadata = (chat.metadata ?? {}) as Record<string, unknown>;
+    if (HANDED_OVER in metadata && metadata[HANDED_OVER] != null) continue;
+    if (row.copied === true || copiedWithChat(metadata, row.seq)) continue;
+    const writer = writerOf(row);
+    if (writer !== null && writer !== (chat.ownerId ?? userId)) continue;
+    for (const file of row.attachments as Array<Record<string, unknown>>) {
+      const recordId = idOf(file?.recordId);
+      if (!recordId || file.removed === true) continue;
+      const key = `${row.sessionId}:${recordId}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({
+        recordId,
+        recordName: typeof file.recordName === 'string' ? file.recordName : '',
+        ...(typeof file.mimeType === 'string' && { mimeType: file.mimeType }),
+        ...(typeof file.extension === 'string' && { extension: file.extension }),
+        ...((file.source === 'upload' || file.source === 'paste-text') && {
+          source: file.source,
+        }),
+        ...(typeof file.virtualRecordId === 'string' && {
+          virtualRecordId: file.virtualRecordId,
+        }),
+        shared: chat.ownerId != null && chat.ownerId !== userId,
+        conversationId: row.sessionId,
+        conversationTitle: chat.title ?? '',
+        ...(chat.agentKey ? { agentKey: chat.agentKey } : {}),
+        ...(chat.projectId ? { projectId: chat.projectId } : {}),
+        archived: chat.archived,
+        createdAt: row.createdAt,
+      });
+    }
+  }
+  return out;
+}
+/** How many chats and question rows `listOwnAttachmentRows` reads at most; the newest win. shortcut: a very large history lists only its newest files, page the read when that matters. */
+export const OWN_ATTACHMENT_CHATS = 2000;
+export const OWN_ATTACHMENT_ROWS = 2000;

@@ -378,6 +378,7 @@ import {
 } from '../utils/temporary-chat';
 import { CONVERSATION_STATUS } from '../constants/constants';
 import { purgeTemporaryChatSideEffects } from '../utils/temporary-chat-cleanup';
+import type { OwnAttachmentChat } from '../../../libs/repositories/conversation/chat-files';
 const logger = Logger.getInstance({ service: 'Enterprise Search Service' });
 
 /** Node hand-builds the AI request body, so the protocol has to ride in it: a header alone never reaches Python. */
@@ -1784,6 +1785,57 @@ export const getAllConversations = async (
 };
 
 const defaultUsers = new MongoUserDirectory();
+
+/** How many shared chats the shared attachments list looks into, newest first. */
+export const SHARED_ATTACHMENT_CHATS = 200;
+
+/**
+ * The chats shared with the caller that the list routes show them, as the shared attachments list reads them: the same
+ * scope as `getAllConversations` with `source=shared`, and no search or filter of the request (a search there names
+ * files, not chats).
+ */
+export const sharedChatsForAttachments = async (
+  req: AuthenticatedUserRequest,
+): Promise<OwnAttachmentChat[]> => {
+  const orgId = req.user?.orgId;
+  if (!orgId) return [];
+  const userId = req.user?.userId;
+  if (!userId) return [];
+  const bare = Object.create(req, { query: { value: {} } }) as typeof req;
+  const { part } = await buildListQuery(bare, {
+    orgId,
+    part: { scope: listScopeOf(req), archived: 'no' },
+  });
+  const { rows } = await convRepo().listConversations({
+    ...part,
+    orgId,
+    userId,
+    sort: { lastActivityAt: -1 },
+    skip: 0,
+    limit: SHARED_ATTACHMENT_CHATS,
+    countCap: 0,
+    editionSelect: listViews().select(conversationContextOf(req)),
+  });
+  return rows.map((row) => {
+    const chat = row as {
+      _id: unknown;
+      userId?: unknown;
+      title?: string | null;
+      agentKey?: string | null;
+      projectId?: unknown;
+      metadata?: unknown;
+    };
+    return {
+      sessionId: String(chat._id),
+      ownerId: chat.userId == null ? null : String(chat.userId),
+      title: chat.title ?? '',
+      agentKey: chat.agentKey,
+      projectId: chat.projectId == null ? null : String(chat.projectId),
+      archived: false,
+      metadata: chat.metadata,
+    };
+  });
+};
 
 export const getConversationById =
   (
